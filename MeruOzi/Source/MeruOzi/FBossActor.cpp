@@ -14,6 +14,8 @@
 
 #include "FBossAnimInstance.h"
 
+#include "Kismet/GameplayStatics.h"
+
 // Sets default values
 AFBossActor::AFBossActor()
 {
@@ -127,6 +129,16 @@ void AFBossActor::Interact(AActor* Player)
     if (AnimInstance->bIsPlayingDown)
     {
         return;
+    }
+
+    // 効果音を1回再生
+    if (InteractSound)
+    {
+        UGameplayStatics::PlaySoundAtLocation(
+            this,
+            InteractSound,
+            GetActorLocation()
+        );
     }
 
     // ダウンアニメーションを再生

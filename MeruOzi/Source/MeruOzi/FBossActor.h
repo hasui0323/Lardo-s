@@ -11,6 +11,7 @@ class USkeletalMeshComponent;
 
 class UCapsuleComponent;
 
+class USoundBase;
 
 UCLASS()
 class MERUOZI_API AFBossActor : public AActor
@@ -68,6 +69,10 @@ protected:
         UPrimitiveComponent* OtherComp,
         int32 OtherBodyIndex
     );
+
+    // Fキーを押したときの効果音
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss")
+    USoundBase* InteractSound;
 
 public:	
     // Fキーを押したときに呼ぶ
