@@ -7,6 +7,7 @@
 #include "NiagaraComponent.h"
 #include "TimerManager.h"
 #include "Blueprint/UserWidget.h"
+#include "Engine/TextRenderActor.h"
 #include "H_FixedCameraArea.generated.h"
 
 class UBoxComponent;
@@ -153,4 +154,19 @@ protected:
 
     // 半透明化を試みる
     void ApplyPreviewOpacity(AActor* PreviewActor);
+
+    // 番号表示用オブジェクト
+    TMap<int32, ATextRenderActor*> SpawnNumberActors;
+
+    // 番号の初期位置を保存
+    TMap<int32, FVector> SpawnNumberBaseLocations;
+
+    // 番号の上下移動用タイマー
+    FTimerHandle NumberFloatTimer;
+
+    // 上下移動の時間
+    float NumberFloatTime = 0.0f;
+
+    // 番号の上下移動処理
+    void UpdateSpawnNumberFloat();
 };

@@ -9,6 +9,7 @@
 #include "Components/BoxComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
+#include "Components/TextRenderComponent.h"
 
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
@@ -21,8 +22,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "InputCoreTypes.h"
 
+#include "Camera/PlayerCameraManager.h"
+
 #include "TimerManager.h"
-#include "Components/PrimitiveComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 #include "Blueprint/UserWidget.h"
@@ -371,10 +373,19 @@ void AH_FixedCameraArea::SpawnObjectByIndex(int32 Index)
     // 生成前に使用済みとして登録
     SpawnedOptionIndices.Add(Index);
 
+    // 生成設定
+    FActorSpawnParameters Params;
+
+    // 他のオブジェクトと重なっていても生成する
+    Params.SpawnCollisionHandlingOverride =
+        ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    // オブジェクトを生成
     AActor* SpawnedObject = World->SpawnActor<AActor>(
         Option.ObjectClass,
         Option.SpawnLocation,
-        Option.SpawnRotation
+        Option.SpawnRotation,
+        Params
     );
 
     // 生成に失敗した場合は、もう一度押せるようにする
@@ -393,6 +404,17 @@ void AH_FixedCameraArea::SpawnObjectByIndex(int32 Index)
             }
 
             PreviewActors.Remove(Index);
+        }
+
+        // 対応する番号表示も削除
+        if (SpawnNumberActors.Contains(Index))
+        {
+            if (IsValid(SpawnNumberActors[Index]))
+            {
+                SpawnNumberActors[Index]->Destroy();
+            }
+
+            SpawnNumberActors.Remove(Index);
         }
 
         UE_LOG(LogTemp, Warning,
@@ -504,6 +526,7 @@ void AH_FixedCameraArea::CreateSpawnPreviews()
             Params
         );
 
+
         if (!PreviewActor)
         {
             continue;
@@ -534,6 +557,52 @@ void AH_FixedCameraArea::CreateSpawnPreviews()
 
         // 配列番号とプレビューを紐付ける
         PreviewActors.Add(i, PreviewActor);
+
+        // 番号表示を生成
+        FVector ActorCenter;
+        FVector BoxExtent;
+
+        // オブジェクトの中心と大きさを取得
+        PreviewActor->GetActorBounds(false, ActorCenter, BoxExtent);
+
+        // オブジェクトの真上に番号を配置
+        FVector NumberLocation = ActorCenter;
+        NumberLocation.Z += BoxExtent.Z + 30.0f;
+
+        // 固定カメラの位置を取得
+        FVector CameraLocation = FixedCamera->GetComponentLocation();
+
+        // カメラの方向を向く
+        FRotator NumberRotation =
+            (CameraLocation - NumberLocation).Rotation();
+
+        ATextRenderActor* NumberActor = World->SpawnActor<ATextRenderActor>(
+            ATextRenderActor::StaticClass(),
+            NumberLocation,
+            NumberRotation
+        );
+
+        if (NumberActor)
+        {
+            UTextRenderComponent* Text = NumberActor->GetTextRender();
+
+            if (Text)
+            {
+                // 表示する番号
+                Text->SetText(FText::AsNumber(i + 1));
+
+                // 文字サイズを大きくする
+                Text->SetWorldSize(120.0f);
+
+                // 文字色を明るい水色にする
+                Text->SetTextRenderColor(FColor(0, 255, 255));
+            }
+
+            SpawnNumberActors.Add(i, NumberActor);
+
+            // 番号の初期位置を保存
+            SpawnNumberBaseLocations.Add(i, NumberLocation);
+        }
     }
 
     // 点滅開始
@@ -546,6 +615,47 @@ void AH_FixedCameraArea::CreateSpawnPreviews()
         0.5f,
         true
     );
+
+    // 番号の上下移動を開始
+    NumberFloatTime = 0.0f;
+
+    GetWorldTimerManager().SetTimer(
+        NumberFloatTimer,
+        this,
+        &AH_FixedCameraArea::UpdateSpawnNumberFloat,
+        0.02f,
+        true
+    );
+}
+
+// 番号の上下移動処理
+void AH_FixedCameraArea::UpdateSpawnNumberFloat()
+{
+    NumberFloatTime += 0.02f;
+
+    for (auto& Pair : SpawnNumberActors)
+    {
+        int32 Index = Pair.Key;
+        ATextRenderActor* NumberActor = Pair.Value;
+
+        if (!IsValid(NumberActor))
+        {
+            continue;
+        }
+
+        if (!SpawnNumberBaseLocations.Contains(Index))
+        {
+            continue;
+        }
+
+        // 上下にふわふわ動かす
+        float Offset = FMath::Sin(NumberFloatTime * 2.0f) * 15.0f;
+
+        FVector NewLocation = SpawnNumberBaseLocations[Index];
+        NewLocation.Z += Offset;
+
+        NumberActor->SetActorLocation(NewLocation);
+    }
 }
 
 //半透明処理
@@ -635,6 +745,12 @@ void AH_FixedCameraArea::ClearSpawnPreviews()
         PreviewBlinkTimer
     );
 
+    // 番号の上下移動タイマーを停止
+    GetWorldTimerManager().ClearTimer(NumberFloatTimer);
+
+    // 番号の初期位置をクリア
+    SpawnNumberBaseLocations.Empty();
+
     // プレビューを削除
     for (auto& Pair : PreviewActors)
     {
@@ -645,4 +761,15 @@ void AH_FixedCameraArea::ClearSpawnPreviews()
     }
 
     PreviewActors.Empty();
+
+    // 番号表示を削除
+    for (auto& Pair : SpawnNumberActors)
+    {
+        if (IsValid(Pair.Value))
+        {
+            Pair.Value->Destroy();
+        }
+    }
+
+    SpawnNumberActors.Empty();
 }

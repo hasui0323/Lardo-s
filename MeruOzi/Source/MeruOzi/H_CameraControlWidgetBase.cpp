@@ -43,6 +43,13 @@ void UH_CameraControlWidgetBase::UpdateSpawnButtonVisibility()
         Button_A->SetVisibility(
             bVisible ? ESlateVisibility::Visible
             : ESlateVisibility::Collapsed);
+
+        if (Number_A)
+        {
+            Number_A->SetVisibility(
+                bVisible ? ESlateVisibility::Visible
+                : ESlateVisibility::Collapsed);
+        }
     }
 
     // Bボタン
@@ -55,6 +62,14 @@ void UH_CameraControlWidgetBase::UpdateSpawnButtonVisibility()
         Button_B->SetVisibility(
             bVisible ? ESlateVisibility::Visible
             : ESlateVisibility::Collapsed);
+
+        // Bボタンの番号
+        if (Number_B)
+        {
+            Number_B->SetVisibility(
+                bVisible ? ESlateVisibility::Visible
+                : ESlateVisibility::Collapsed);
+        }
     }
 
     // Cボタン
@@ -67,6 +82,14 @@ void UH_CameraControlWidgetBase::UpdateSpawnButtonVisibility()
         Button_C->SetVisibility(
             bVisible ? ESlateVisibility::Visible
             : ESlateVisibility::Collapsed);
+
+        // Cボタンの番号
+        if (Number_C)
+        {
+            Number_C->SetVisibility(
+                bVisible ? ESlateVisibility::Visible
+                : ESlateVisibility::Collapsed);
+        }
     }
 
     // Dボタン
@@ -79,5 +102,13 @@ void UH_CameraControlWidgetBase::UpdateSpawnButtonVisibility()
         Button_D->SetVisibility(
             bVisible ? ESlateVisibility::Visible
             : ESlateVisibility::Collapsed);
+
+        // Dボタンの番号
+        if (Number_D)
+        {
+            Number_D->SetVisibility(
+                bVisible ? ESlateVisibility::Visible
+                : ESlateVisibility::Collapsed);
+        }
     }
 }

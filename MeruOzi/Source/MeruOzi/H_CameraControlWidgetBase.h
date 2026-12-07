@@ -5,6 +5,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
 #include "H_CameraControlWidgetBase.generated.h"
 
 class AH_FixedCameraArea;
@@ -44,4 +45,17 @@ protected:
     UButton* Button_D;
 
     void UpdateSpawnButtonVisibility();
+
+    // î‘çÜï\é¶
+    UPROPERTY(meta = (BindWidget))
+    UTextBlock* Number_A;
+
+    UPROPERTY(meta = (BindWidget))
+    UTextBlock* Number_B;
+
+    UPROPERTY(meta = (BindWidget))
+    UTextBlock* Number_C;
+
+    UPROPERTY(meta = (BindWidget))
+    UTextBlock* Number_D;
 };
