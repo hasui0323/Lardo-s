@@ -173,7 +173,20 @@ void AFBossActor::InteractWithBoss()
 // ダウンアニメーション終了後に呼ばれる
 void AFBossActor::FinishDownAnimation()
 {
-    UE_LOG(LogTemp, Warning, TEXT("Boss Destroy!"));
+    // レベル移動先を指定
+    UWorld* World = GetWorld();
 
-    Destroy();
+    if (World)
+    {
+        // ボスを消す
+        Destroy();
+        UE_LOG(LogTemp, Warning, TEXT("Boss Destroy!"));
+
+
+        // クリア画面へ移動
+        UGameplayStatics::OpenLevel(
+            World,
+            FName(TEXT("FClear"))
+        );
+    }
 }
