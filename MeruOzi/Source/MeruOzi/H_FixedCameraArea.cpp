@@ -655,6 +655,18 @@ void AH_FixedCameraArea::UpdateSpawnNumberFloat()
         NewLocation.Z += Offset;
 
         NumberActor->SetActorLocation(NewLocation);
+
+        // カメラとの距離を取得
+        float Distance = FVector::Distance(
+            FixedCamera->GetComponentLocation(),
+            NewLocation
+        );
+
+        // 距離に比例して文字サイズを変更
+        float NewSize = Distance * 0.12f;
+
+        // 文字サイズを設定
+        NumberActor->GetTextRender()->SetWorldSize(NewSize);
     }
 }
 
