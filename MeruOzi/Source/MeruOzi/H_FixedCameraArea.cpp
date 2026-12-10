@@ -569,8 +569,20 @@ void AH_FixedCameraArea::CreateSpawnPreviews()
         FVector NumberLocation = ActorCenter;
         NumberLocation.Z += BoxExtent.Z + 30.0f;
 
+        //// 3番目と4番目の番号だけ位置を下げる
+        //if (i == 2 || i == 3)
+        //{
+        //    NumberLocation.Z -= 500.0f;
+        //}
+
         // 固定カメラの位置を取得
         FVector CameraLocation = FixedCamera->GetComponentLocation();
+
+        // カメラ方向に少し近づける
+        FVector CameraDirection =
+            (NumberLocation - CameraLocation).GetSafeNormal();
+
+        NumberLocation -= CameraDirection * 50.0f;
 
         // カメラの方向を向く
         FRotator NumberRotation =
@@ -592,10 +604,49 @@ void AH_FixedCameraArea::CreateSpawnPreviews()
                 Text->SetText(FText::AsNumber(i + 1));
 
                 // 文字サイズを大きくする
-                Text->SetWorldSize(120.0f);
+                Text->SetWorldSize(200.0f);
 
                 // 文字色を明るい水色にする
                 Text->SetTextRenderColor(FColor(0, 255, 255));
+
+                // 文字を太く見せる
+                Text->SetHorizontalAlignment(EHTA_Center);
+                Text->SetVerticalAlignment(EVRTA_TextCenter);
+            }
+
+            // 黒い縁取り用のコンポーネントを生成
+            UTextRenderComponent* OutlineText =
+                NewObject<UTextRenderComponent>(
+                    NumberActor,
+                    UTextRenderComponent::StaticClass(),
+                    TEXT("NumberOutline")
+                );
+
+            if (OutlineText)
+            {
+                // 水色の数字に取り付ける
+                OutlineText->SetupAttachment(NumberActor->GetRootComponent());
+
+                // 黒い数字を設定
+                OutlineText->SetText(FText::AsNumber(i + 1));
+
+                // 水色の数字より少し大きくする
+                OutlineText->SetWorldSize(210.0f);
+                OutlineText->SetXScale(1.2f);
+
+                // 黒色にする
+                OutlineText->SetTextRenderColor(FColor::Black);
+
+                OutlineText->SetHorizontalAlignment(EHTA_Center);
+                OutlineText->SetVerticalAlignment(EVRTA_TextCenter);
+
+                // 水色の数字より少し後ろに配置
+                OutlineText->SetRelativeLocation(
+                    FVector(-2.0f, 0.0f, 0.0f)
+                );
+
+                // コンポーネントを登録
+                OutlineText->RegisterComponent();
             }
 
             SpawnNumberActors.Add(i, NumberActor);
@@ -656,17 +707,17 @@ void AH_FixedCameraArea::UpdateSpawnNumberFloat()
 
         NumberActor->SetActorLocation(NewLocation);
 
-        // カメラとの距離を取得
-        float Distance = FVector::Distance(
-            FixedCamera->GetComponentLocation(),
-            NewLocation
-        );
+        //// カメラとの距離を取得
+        //float Distance = FVector::Distance(
+        //    FixedCamera->GetComponentLocation(),
+        //    NewLocation
+        //);
 
-        // 距離に比例して文字サイズを変更
-        float NewSize = Distance * 0.12f;
+        //// 距離に比例して文字サイズを変更
+        //float NewSize = Distance * 0.12f;
 
-        // 文字サイズを設定
-        NumberActor->GetTextRender()->SetWorldSize(NewSize);
+        //// 文字サイズを設定
+        //NumberActor->GetTextRender()->SetWorldSize(NewSize);
     }
 }
 
