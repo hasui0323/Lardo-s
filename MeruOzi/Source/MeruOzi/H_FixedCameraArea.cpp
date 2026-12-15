@@ -569,6 +569,9 @@ void AH_FixedCameraArea::CreateSpawnPreviews()
         FVector NumberLocation = ActorCenter;
         NumberLocation.Z += BoxExtent.Z + 30.0f;
 
+        // Ú×ƒpƒlƒ‹‚Åİ’è‚µ‚½‚‚³‚ğ‰ÁZ
+        NumberLocation.Z += Option.NumberHeightOffset;
+
         //// 3”Ô–Ú‚Æ4”Ô–Ú‚Ì”Ô†‚¾‚¯ˆÊ’u‚ğ‰º‚°‚é
         //if (i == 2 || i == 3)
         //{

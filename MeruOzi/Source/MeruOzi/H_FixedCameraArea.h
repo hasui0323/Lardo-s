@@ -30,6 +30,10 @@ struct FCameraSpawnOption
     // oŒ»‚ÌŒü‚«
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     FRotator SpawnRotation = FRotator::ZeroRotator;
+
+    // ”Ô†‚Ì‚‚³’²®
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spawn")
+    float NumberHeightOffset = 0.0f;
 };
 
 UCLASS()
