@@ -7,6 +7,7 @@
 
 class UStaticMeshComponent;
 class UStaticMesh;
+class UWidgetComponent;
 
 UCLASS()
 class MERUOZI_API AH_FlyingSpike : public AActor
@@ -64,6 +65,10 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Spike")
     FVector SpawnOffset = FVector(100.0f, 0.0f, 0.0f);
 
+    // カウントダウン表示用Widget
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Spike")
+    UWidgetComponent* SpikeTimerWidgetComponent;
+
 private:
     // trueなら飛翔中のとげ、falseなら発射装置
     bool bIsProjectile = false;
@@ -102,4 +107,16 @@ public:
         float InLifeTime,
         FRotator InRotationOffset
     );
+
+    // 最後に表示したカウントダウンの数字
+    int32 LastDisplayedCountdown = -1;
+
+    // カウントダウン表示を更新する
+    void UpdateCountdownDisplay();
+
+    // カウントダウン開始時刻
+    float CountdownStartTime = 0.0f;
+
+    // カウントダウン時間
+    float CountdownDuration = 0.0f;
 };

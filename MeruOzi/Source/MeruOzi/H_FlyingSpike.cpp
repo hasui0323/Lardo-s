@@ -4,11 +4,16 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 
+#include "Components/WidgetComponent.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
+
 #include "FCharacter.h"
 
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PawnMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "CheckpointGameInstance.h"
 
 AH_FlyingSpike::AH_FlyingSpike()
@@ -23,6 +28,30 @@ AH_FlyingSpike::AH_FlyingSpike()
 
     //メッシュをActorのルートに設定する
     SetRootComponent(SpikeMeshComponent);
+
+    // カウントダウン表示用Widgetを作成
+    SpikeTimerWidgetComponent =
+        CreateDefaultSubobject<UWidgetComponent>(
+            TEXT("SpikeTimerWidgetComponent")
+        );
+
+    // ケーキ本体にWidgetを取り付ける
+    SpikeTimerWidgetComponent->SetupAttachment(
+        RootComponent
+    );
+
+    // ワールド空間に表示
+    SpikeTimerWidgetComponent->SetWidgetSpace(
+        EWidgetSpace::World
+    );
+
+    // 表示サイズ
+    SpikeTimerWidgetComponent->SetDrawSize(
+        FVector2D(200.0f, 100.0f)
+    );
+
+    // 初期状態では非表示
+    SpikeTimerWidgetComponent->SetVisibility(false);
 
     //衝突判定を有効にする
     SpikeMeshComponent->SetCollisionEnabled(
@@ -78,20 +107,49 @@ void AH_FlyingSpike::BeginPlay()
     }
 }
 
+
 void AH_FlyingSpike::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
 
-    // 発射装置自身は移動させない
+    // 発射装置の場合
     if (!bIsProjectile)
     {
+        UpdateCountdownDisplay();
+
+        // プレイヤーを取得
+        APawn* PlayerPawn =
+            UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+
+        if (PlayerPawn && SpikeTimerWidgetComponent)
+        {
+            // Widgetからプレイヤーへの方向
+            FVector Direction =
+                PlayerPawn->GetActorLocation()
+                - SpikeTimerWidgetComponent->GetComponentLocation();
+
+            // 上下方向の傾きをなくす
+            Direction.Z = 0.0f;
+
+            // プレイヤー方向に向ける
+            if (!Direction.IsNearlyZero())
+            {
+                FRotator LookRotation = Direction.Rotation();
+
+                SpikeTimerWidgetComponent->SetWorldRotation(
+                    LookRotation
+                );
+            }
+        }
+
+        // 発射装置はここで処理を終了
         return;
     }
 
-    //飛んでいる時間を計測
+    // 飛んでいる時間を計測
     ElapsedTime += DeltaTime;
 
-    //寿命に達したら、とげを削除する
+    // 寿命に達したら、とげを削除する
     if (ElapsedTime >= SpikeLifeTime)
     {
         Destroy();
@@ -101,8 +159,6 @@ void AH_FlyingSpike::Tick(float DeltaTime)
     // とげを直線的に移動させる
     FHitResult Hit;
 
-    //指定した方向へ、とげを直線的に移動させる
-    //Sweepを有効にして、移動中の衝突判定を検出する
     AddActorWorldOffset(
         ProjectileDirection * SpikeSpeed * DeltaTime,
         true,
@@ -122,8 +178,71 @@ void AH_FlyingSpike::Tick(float DeltaTime)
             HandlePlayerHit();
         }
 
-        //とげは衝突したら消す
+        // とげは衝突したら消す
         Destroy();
+    }
+}
+
+
+// カウントダウン表示を更新する
+void AH_FlyingSpike::UpdateCountdownDisplay()
+{
+    if (!SpikeTimerWidgetComponent || !GetWorld())
+    {
+        return;
+    }
+
+    // Widgetを取得
+    UUserWidget* TimerWidget =
+        SpikeTimerWidgetComponent->GetUserWidgetObject();
+
+    if (!TimerWidget)
+    {
+        return;
+    }
+
+    // CountdownTextを取得
+    UTextBlock* CountdownText =
+        Cast<UTextBlock>(
+            TimerWidget->GetWidgetFromName(
+                TEXT("CountdownText")
+            )
+        );
+
+    if (!CountdownText)
+    {
+        return;
+    }
+
+    // 発射タイマーが動いていなければ終了
+    if (!GetWorld()->GetTimerManager().IsTimerActive(
+        FireTimerHandle))
+    {
+        return;
+    }
+
+    // カウントダウン開始からの経過時間
+    const float CountdownElapsedTime =
+        GetWorld()->GetTimeSeconds() - CountdownStartTime;
+
+    // カウントダウン時間を超えたら0を表示
+    int32 RemainingSeconds = 0;
+
+    if (CountdownElapsedTime < CountdownDuration)
+    {
+        RemainingSeconds = FMath::CeilToInt(
+            CountdownDuration - CountdownElapsedTime
+        );
+    }
+
+    // 数字が変わったときだけ更新
+    if (RemainingSeconds != LastDisplayedCountdown)
+    {
+        CountdownText->SetText(
+            FText::AsNumber(RemainingSeconds)
+        );
+
+        LastDisplayedCountdown = RemainingSeconds;
     }
 }
 
@@ -202,13 +321,32 @@ void AH_FlyingSpike::ScheduleNextShot()
         MaxInterval
     );
 
+    // カウントダウン時間を整数にする
+    CountdownDuration = FMath::CeilToFloat(RandomInterval);
+
+    // カウントダウン開始時刻を保存
+    CountdownStartTime = GetWorld()->GetTimeSeconds();
+
+    // 0を表示する時間
+    float ZeroDisplayTime = 1.0f;
+
+    // カウントダウン時間 + 0表示時間で発射
     GetWorld()->GetTimerManager().SetTimer(
         FireTimerHandle,
         this,
         &AH_FlyingSpike::FireSpike,
-        RandomInterval,
+        CountdownDuration + ZeroDisplayTime,
         false
     );
+
+    // 表示した数字をリセット
+    LastDisplayedCountdown = -1;
+
+    // カウントダウンを表示
+    SpikeTimerWidgetComponent->SetVisibility(true);
+
+    // 最初の数字を表示
+    UpdateCountdownDisplay();
 }
 
 //とげを発射する
@@ -219,6 +357,12 @@ void AH_FlyingSpike::FireSpike()
     {
         return;
     }
+
+    // 発射時にカウントダウンを非表示にする
+    SpikeTimerWidgetComponent->SetVisibility(false);
+
+    // 表示数字をリセット
+    LastDisplayedCountdown = -1;
 
     //とげのメッシュが設定されていない場合は発射しない
     if (!SpikeMesh)
